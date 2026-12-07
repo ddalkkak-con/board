@@ -1,0 +1,261 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#2F6FED">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="문학 보드판">
+<title>문학 사진대지 보드판</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/static/pretendard.min.css">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<!-- 진입 화면 -->
+<div id="splash">
+  <div class="splash-card">
+    <img src="icon-512.png" alt="" class="splash-icon">
+    <h1>문학 사진대지 보드판</h1>
+    <p>현장 사진에 보드판을 붙이고<br>사진대지 생성기로 바로 보냅니다</p>
+    <div class="splash-bar"><i></i></div>
+    <small id="splashVer"></small>
+  </div>
+</div>
+
+<div id="app" hidden>
+  <header class="top">
+    <button class="back" id="btnBack" aria-label="뒤로" hidden>‹</button>
+    <div class="top-title">
+      <b id="topTitle">문학 사진대지 보드판</b>
+      <span id="topSub"></span>
+    </div>
+    <button class="icon-btn" id="btnSettings" aria-label="설정">⚙</button>
+  </header>
+
+  <main>
+    <!-- 메인 -->
+    <section id="s-home" class="screen">
+      <div class="current card" id="homeCurrent"></div>
+      <div class="menu">
+        <button class="menu-btn" data-go="board">
+          <span class="mi mi-board"></span><b>보드판 정보</b><small>칸 내용 입력 · 양식 고르기</small>
+        </button>
+        <button class="menu-btn primary" id="btnShoot">
+          <span class="mi mi-camera"></span><b>사진 촬영</b><small>기본 카메라로 찍고 보드판 붙이기</small>
+        </button>
+        <button class="menu-btn" data-go="gallery">
+          <span class="mi mi-gallery"></span><b>갤러리에서 불러오기</b><small>찍어둔 사진에 보드판 입히기</small>
+        </button>
+        <button class="menu-btn" data-go="upload">
+          <span class="mi mi-upload"></span><b>업로드</b><small id="homeUpSub">구글 드라이브로 보내기</small>
+          <em class="badge" id="homeBadge" hidden></em>
+        </button>
+      </div>
+      <p class="foot-note" id="homeNote"></p>
+    </section>
+
+    <!-- 보드판 정보 -->
+    <section id="s-board" class="screen" hidden>
+      <div class="card">
+        <div class="row-between">
+          <h2>양식</h2>
+          <button class="link" data-go="templates">양식 관리 ›</button>
+        </div>
+        <div class="chips" id="tplChips"></div>
+      </div>
+      <div class="card">
+        <div class="row-between">
+          <h2>보드판 내용</h2>
+          <button class="link" id="btnEditTpl">칸 편집 ›</button>
+        </div>
+        <div id="fieldForm" class="form"></div>
+      </div>
+      <button class="btn primary block" id="btnBoardShoot">이 내용으로 사진 촬영</button>
+    </section>
+
+    <!-- 양식 관리 -->
+    <section id="s-templates" class="screen" hidden>
+      <div class="card">
+        <h2>보드판 양식</h2>
+        <p class="hint">눌러서 고르고, ↑↓로 순서를 바꿉니다. 사진대지 생성기의 양식과 같은 방식이에요.</p>
+        <ul class="tpl-list" id="tplList"></ul>
+      </div>
+      <div class="grid2">
+        <button class="btn" id="btnTplNew">＋ 새 양식</button>
+        <button class="btn" id="btnTplCopy">복제</button>
+        <button class="btn" id="btnTplImport">가져오기</button>
+        <button class="btn" id="btnTplExport">내보내기</button>
+      </div>
+      <button class="btn ghost block" id="btnTplDefaults">기본 양식 다시 넣기</button>
+      <input type="file" id="tplFile" accept=".json,application/json" hidden>
+    </section>
+
+    <!-- 양식 편집 -->
+    <section id="s-edit" class="screen" hidden>
+      <div class="card">
+        <label class="lbl">양식 이름</label>
+        <input id="edName" class="inp" maxlength="30">
+      </div>
+      <div class="card">
+        <div class="row-between"><h2>보드판 칸</h2><button class="link" id="btnAddField">＋ 칸 추가</button></div>
+        <p class="hint">칸 이름이 사진대지 생성기의 항목 이름과 같으면 PC에서 자동으로 채워집니다.</p>
+        <div id="edFields"></div>
+      </div>
+      <div class="card">
+        <h2>조치 전·중·후</h2>
+        <div class="seg" id="edStageMode">
+          <button data-v="0">안 씀</button><button data-v="2">전·후</button><button data-v="3">전·중·후</button>
+        </div>
+        <div id="edStages" class="stage-edit"></div>
+      </div>
+      <div class="card">
+        <h2>보드판 모양</h2>
+        <div class="style-pick" id="edStyle"></div>
+        <label class="lbl">기본 위치</label>
+        <div class="seg" id="edPos">
+          <button data-v="tl">↖ 왼쪽 위</button><button data-v="tr">↗ 오른쪽 위</button>
+          <button data-v="bl">↙ 왼쪽 아래</button><button data-v="br">↘ 오른쪽 아래</button>
+        </div>
+        <label class="switch"><input type="checkbox" id="edBurn"><span>찍을 때 보드판 보이기 (끄면 기본이 숨기기)</span></label>
+      </div>
+      <div class="card">
+        <h2>드라이브 폴더 · 파일 이름</h2>
+        <p class="hint">칸마다 폴더 / 파일 이름 / 안 씀을 고르고 ↑↓로 순서를 정하세요.</p>
+        <div id="edNaming"></div>
+        <div class="name-preview" id="edNamePreview"></div>
+      </div>
+      <div class="grid2">
+        <button class="btn" id="btnEdCancel">취소</button>
+        <button class="btn primary" id="btnEdSave">저장</button>
+      </div>
+      <button class="btn danger ghost block" id="btnEdDelete">이 양식 삭제</button>
+    </section>
+
+    <!-- 사진 보드판 붙이기 -->
+    <section id="s-compose" class="screen" hidden>
+      <div class="preview-wrap"><canvas id="cv"></canvas><div class="busy" id="cvBusy" hidden>사진 준비 중…</div></div>
+      <div class="card tight">
+        <div class="seg big" id="cmpBurn"><button data-v="1">보드판 보이기</button><button data-v="0">보드판 숨기기</button></div>
+        <div class="hint center" id="cmpBurnHint"></div>
+        <div class="cmp-row"><span>위치</span>
+          <div class="seg" id="cmpPos"><button data-v="tl">↖</button><button data-v="tr">↗</button><button data-v="bl">↙</button><button data-v="br">↘</button></div>
+        </div>
+        <div class="cmp-row"><span>크기</span>
+          <div class="seg" id="cmpSize"><button data-v="s">작게</button><button data-v="m">보통</button><button data-v="l">크게</button></div>
+        </div>
+        <div class="cmp-row"><span>모양</span>
+          <div class="seg" id="cmpStyle"><button data-v="white">흰 표</button><button data-v="chalk">칠판</button><button data-v="glass">반투명</button></div>
+        </div>
+      </div>
+      <div class="card tight" id="cmpStageCard" hidden>
+        <div class="cmp-row"><span>구분</span><div class="seg" id="cmpStage"></div></div>
+        <div class="cmp-row"><span>묶음</span>
+          <input class="inp" id="cmpGroup" list="groupList" placeholder="예: 균열-01 (전·중·후를 같은 이름으로)">
+          <datalist id="groupList"></datalist>
+        </div>
+      </div>
+      <details class="card tight" id="cmpFieldsBox">
+        <summary>보드판 내용 고치기</summary>
+        <div id="cmpFields" class="form"></div>
+      </details>
+      <div class="name-preview" id="cmpName"></div>
+      <div class="grid2 sticky-actions">
+        <button class="btn" id="btnRetake">다시 찍기</button>
+        <button class="btn primary" id="btnSave">저장</button>
+      </div>
+    </section>
+
+    <!-- 갤러리에서 불러오기 -->
+    <section id="s-gallery" class="screen" hidden>
+      <div class="card">
+        <h2>사진 고르기</h2>
+        <p class="hint">여러 장을 한 번에 고를 수 있어요. 앱으로 찍었던 사진이면 들어 있던 보드판 정보를 불러옵니다.</p>
+        <button class="btn primary block" id="btnPick">갤러리에서 사진 선택</button>
+      </div>
+      <div class="card" id="galBox" hidden>
+        <div class="row-between"><h2 id="galTitle">고른 사진</h2><button class="link" id="btnGalClear">비우기</button></div>
+        <div class="seg" id="galMode">
+          <button data-v="now">모두 지금 보드판 내용으로</button>
+          <button data-v="keep">사진에 있던 정보 유지</button>
+        </div>
+        <div class="thumbs" id="galThumbs"></div>
+        <div class="cmp-row"><span>보드판</span>
+          <div class="seg" id="galBurn"><button data-v="1">보이기</button><button data-v="0">숨기기</button></div>
+        </div>
+        <div id="galStageBox" hidden>
+          <div class="cmp-row"><span>구분</span><div class="seg" id="galStage"></div></div>
+          <div class="cmp-row"><span>묶음</span><input class="inp" id="galGroup" list="groupList" placeholder="묶음 이름"></div>
+        </div>
+        <button class="btn primary block" id="btnGalApply">보드판 입혀서 저장</button>
+        <div class="progress" id="galProg" hidden><i></i><span></span></div>
+      </div>
+    </section>
+
+    <!-- 업로드 -->
+    <section id="s-upload" class="screen" hidden>
+      <div class="card">
+        <div class="row-between"><h2 id="upTitle">안 올린 사진</h2>
+          <label class="mini-switch"><input type="checkbox" id="upShowDone"><span>올린 사진도 보기</span></label></div>
+        <div id="upList"></div>
+      </div>
+      <div class="card" id="upActions">
+        <label class="lbl">화질</label>
+        <div class="seg" id="upQuality">
+          <button data-v="orig">원본</button><button data-v="2000">보통 (2000px)</button><button data-v="1280">작게 (1280px)</button>
+        </div>
+        <p class="hint" id="upQualityHint"></p>
+        <button class="btn primary block" id="btnDrive">구글 드라이브에 올리기</button>
+        <button class="btn block" id="btnShare">공유로 보내기 (드라이브 앱 등)</button>
+        <div class="progress" id="upProg" hidden><i></i><span></span></div>
+        <p class="hint" id="upDriveHint"></p>
+      </div>
+    </section>
+
+    <!-- 설정 -->
+    <section id="s-settings" class="screen" hidden>
+      <div class="card">
+        <h2>구글 드라이브 연결</h2>
+        <p class="hint">드라이브에 바로 올리려면 구글 클라우드에서 만든 'OAuth 클라이언트 ID'가 필요합니다. 문서 '보드판앱_설치방법'을 따라 만든 뒤 붙여넣으세요.</p>
+        <input class="inp" id="setClientId" placeholder="123456-abc.apps.googleusercontent.com">
+        <div class="grid2">
+          <button class="btn" id="btnSetSave">저장</button>
+          <button class="btn" id="btnSetLogout">드라이브 로그아웃</button>
+        </div>
+        <label class="lbl">드라이브 맨 위 폴더 이름</label>
+        <input class="inp" id="setRoot">
+      </div>
+      <div class="card">
+        <h2>저장</h2>
+        <label class="switch"><input type="checkbox" id="setBackup"><span>찍을 때마다 갤러리에도 백업</span></label>
+        <p class="hint" id="setBackupHint"></p>
+        <button class="btn block" id="btnCleanUp">이미 올린 사진을 앱에서 정리</button>
+      </div>
+      <div class="card about">
+        <img src="icon-192.png" alt="">
+        <div><b>문학 사진대지 보드판</b><br><span id="setVer"></span><br><small>PC 프로그램: 문학 사진대지 생성기</small></div>
+      </div>
+    </section>
+  </main>
+</div>
+
+<!-- 알림 창 -->
+<div class="modal" id="modal" hidden>
+  <div class="modal-card">
+    <h3 id="mTitle"></h3>
+    <div id="mBody"></div>
+    <div class="modal-actions" id="mActions"></div>
+  </div>
+</div>
+<div class="toast" id="toast" hidden></div>
+<input type="file" id="camInput" accept="image/*" capture="environment" hidden>
+<input type="file" id="galInput" accept="image/*" multiple hidden>
+
+<script src="exif.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
