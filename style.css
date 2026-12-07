@@ -1,4 +1,4 @@
-/* 문학 사진대지 보드판 — PC '문학 사진대지 생성기'와 같은 색·느낌
+/* 딸깍 보드판 — PC '딸깍 사진대지'와 같은 색·느낌
    파란 포인트 #2F6FED / 밝은 회색 바탕 / 흰 카드 / 짙은 남색 글자 */
 :root{
   --blue:#2F6FED;--blue-d:#2458C4;--blue-l:#E8F0FE;--bg:#F4F6FA;--card:#FFFFFF;--ink:#1F2633;--sub:#5B6577;
@@ -202,3 +202,9 @@ details[open] summary{margin-bottom:10px}
 .grp span{display:flex;gap:4px;flex:none}
 .grp i{font-style:normal;font-size:12px;padding:2px 7px;border-radius:6px;background:var(--bg);color:var(--mute)}
 .grp i.ok{background:#E3F5EC;color:var(--green);font-weight:700}
+
+.test-badge{display:inline-block;margin-left:6px;vertical-align:2px;font-style:normal;font-size:11px;font-weight:700;color:#B45309;background:#FEF3C7;padding:2px 7px;border-radius:999px}
+.tt-row{display:flex;align-items:center;gap:0;min-width:0}
+.tt-row b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.feedback{margin-top:4px;color:var(--sub);font-weight:600}
+.up-item .st.nb{color:#B45309}

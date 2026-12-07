@@ -1,7 +1,7 @@
 {
-  "name": "문학 사진대지 보드판",
-  "short_name": "문학 보드판",
-  "description": "현장 사진에 보드판을 붙이고 문학 사진대지 생성기로 보냅니다",
+  "name": "딸깍 보드판",
+  "short_name": "딸깍 보드판",
+  "description": "현장 사진에 보드판을 붙이고 딸깍 사진대지로 보냅니다",
   "lang": "ko",
   "start_url": "./",
   "scope": "./",

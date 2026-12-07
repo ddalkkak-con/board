@@ -6,8 +6,8 @@
 <meta name="theme-color" content="#2F6FED">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
-<meta name="apple-mobile-web-app-title" content="문학 보드판">
-<title>문학 사진대지 보드판</title>
+<meta name="apple-mobile-web-app-title" content="딸깍 보드판">
+<title>딸깍 보드판</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-180.png">
@@ -20,7 +20,7 @@
 <div id="splash">
   <div class="splash-card">
     <img src="icon-512.png" alt="" class="splash-icon">
-    <h1>문학 사진대지 보드판</h1>
+    <h1>딸깍 보드판</h1>
     <p>현장 사진에 보드판을 붙이고<br>사진대지 생성기로 바로 보냅니다</p>
     <div class="splash-bar"><i></i></div>
     <small id="splashVer"></small>
@@ -31,7 +31,7 @@
   <header class="top">
     <button class="back" id="btnBack" aria-label="뒤로" hidden>‹</button>
     <div class="top-title">
-      <b id="topTitle">문학 사진대지 보드판</b>
+      <div class="tt-row"><b id="topTitle">딸깍 보드판</b><em class="test-badge" id="testBadge" hidden>테스트</em></div>
       <span id="topSub"></span>
     </div>
     <button class="icon-btn" id="btnSettings" aria-label="설정">⚙</button>
@@ -57,6 +57,7 @@
         </button>
       </div>
       <p class="foot-note" id="homeNote"></p>
+      <button class="btn ghost block feedback" data-feedback>💬 문제·의견 보내기</button>
     </section>
 
     <!-- 보드판 정보 -->
@@ -210,9 +211,14 @@
         </div>
         <p class="hint" id="upQualityHint"></p>
         <button class="btn primary block" id="btnShare">공유로 보내기 (구글 드라이브 앱 등)</button>
-        <button class="btn danger ghost block" id="btnUpDelete">🗑 고른 사진 앱에서 삭제</button>
-        <div class="progress" id="upProg" hidden><i></i><span></span></div>
         <p class="hint" id="upDriveHint"></p>
+        <div class="progress" id="upProg" hidden><i></i><span></span></div>
+        <button class="btn danger ghost block" id="btnUpDelete">🗑 고른 사진 앱에서 삭제</button>
+      </div>
+      <div class="card" id="bkCard" hidden>
+        <h2>갤러리 백업</h2>
+        <button class="btn block" id="btnBackup">안 백업한 사진 갤러리에 저장</button>
+        <p class="hint" id="bkHint"></p>
       </div>
     </section>
 
@@ -220,13 +226,19 @@
     <section id="s-settings" class="screen" hidden>
       <div class="card">
         <h2>저장</h2>
-        <label class="switch"><input type="checkbox" id="setBackup"><span>찍을 때마다 갤러리에도 백업</span></label>
+        <label class="lbl">갤러리(사진첩) 백업</label>
+        <div class="seg" id="setBackupMode"><button data-v="each">찍을 때마다</button><button data-v="batch">모아서</button><button data-v="off">안 함</button></div>
         <p class="hint" id="setBackupHint"></p>
         <button class="btn block" id="btnCleanUp">이미 올린 사진을 앱에서 정리</button>
       </div>
+      <div class="card">
+        <h2>의견 보내기</h2>
+        <p class="hint">테스트 버전입니다. 불편한 점이나 오류를 알려 주시면 빠르게 고칠게요.</p>
+        <button class="btn block" data-feedback>💬 문제·의견 보내기</button>
+      </div>
       <div class="card about">
         <img src="icon-192.png" alt="">
-        <div><b>문학 사진대지 보드판</b><br><span id="setVer"></span><br><small>PC 프로그램: 문학 사진대지 생성기</small></div>
+        <div><b>딸깍 보드판</b><br><span id="setVer"></span><br><small>PC 프로그램: 딸깍 사진대지</small></div>
       </div>
     </section>
   </main>

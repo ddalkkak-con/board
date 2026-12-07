@@ -1,15 +1,15 @@
-/* 문학 사진대지 보드판 — 휴대폰 웹앱
+/* 딸깍 보드판 — 휴대폰 웹앱
    보드판 정보 → 기본 카메라로 촬영 → 보드판 합성(보이기/숨기기) → 앱 + 갤러리 저장 → 구글 드라이브 업로드
-   보드판 정보는 사진 파일 안(EXIF)과 파일 이름에 함께 남아 PC '문학 사진대지 생성기'가 읽는다. */
+   보드판 정보는 사진 파일 안(EXIF)과 파일 이름에 함께 남아 PC '딸깍 사진대지'가 읽는다. */
 {
 'use strict';
-const APP = { name: '문학 사진대지 보드판', version: '1.2.0', kind: 'sajin-board-template' };
+const APP = { name: '딸깍 보드판', version: '1.0.0', kind: 'sajin-board-template' };
 // 업데이트하면 버전과 바뀐 점을 여기에 한 줄 추가 → 새 버전으로 처음 켤 때 메인 화면에 잠깐 알려 줌
+// 테스트 기간: 무료. 의견·문제 신고용 구글 폼 주소 (폼을 만든 뒤 여기에 넣기)
+const TEST_BUILD = true;
+const FEEDBACK_URL = 'https://docs.google.com/forms/d/e/1FAIpQLSf4TAmCipqUuLfaErlI9rAtLzObjbMvVl4x7i7eNgrdFp2TZg/viewform';
 const CHANGES = {
-  '1.2.0': '조치 전·후를 따로 찍기(묶음 고르기), 업로드 화면에서 사진 삭제',
-  '1.1.1': '업데이트되면 바뀐 점을 알려 드려요',
-  '1.1.0': '업로드를 공유로 보내기(드라이브 앱)로 단순하게 바꿨어요',
-  '1.0.1': '카카오톡에서 열면 크롬으로 넘겨 줘요',
+  '1.0.0': '딸깍 보드판으로 새롭게 시작해요',
 };
 const $ = (s) => document.querySelector(s);
 const $$ = (s) => Array.from(document.querySelectorAll(s));
@@ -119,7 +119,7 @@ const S = {
   autoDate: LS.get('autoDate', {}),        // {양식이름: {칸: true/false}} 날짜 칸 자동 여부
   stage: 0, group: LS.get('group', ''),
   recentGroups: LS.get('recentGroups', []),
-  settings: Object.assign({ backup: true, quality: '2000' }, LS.get('settings', {})),
+  settings: Object.assign({ backup: true, backupMode: '', quality: '2000' }, LS.get('settings', {})),
   compose: null, gallery: [], history: [], photos: [],
 };
 const saveState = () => { LS.set('tpl', S.tpl); LS.set('values', S.values); LS.set('autoDate', S.autoDate); LS.set('group', S.group); LS.set('settings', S.settings); };
@@ -150,7 +150,7 @@ function resolveFields(tpl, date, base) {
 }
 
 // ------------------------------------------------------------ 화면 이동
-const TITLES = { home: '문학 사진대지 보드판', board: '보드판 정보', templates: '양식 관리', edit: '양식 편집',
+const TITLES = { home: '딸깍 보드판', board: '보드판 정보', templates: '양식 관리', edit: '양식 편집',
   compose: '보드판 붙이기', gallery: '갤러리에서 불러오기', upload: '업로드', settings: '설정' };
 function go(name, push = true) {
   const cur = $$('.screen').find((s) => !s.hidden);
@@ -369,10 +369,11 @@ async function finalFile(rec, maxSide) {
   return new File([out], rec.fileName, { type: 'image/jpeg', lastModified: rec.taken });
 }
 
-// 갤러리 백업
-async function backupToGallery(recs) {
-  const files = [];
-  for (const r of recs) files.push(await finalFile(r, 0));
+// 갤러리 백업 — 찍을 때마다 / 모아서 / 안 함
+const backupMode = () => S.settings.backupMode || (S.settings.backup === false ? 'off' : 'each');
+async function prepareFiles(recs) { const files = []; for (const r of recs) files.push(await finalFile(r, 0)); return files; }
+// files를 미리 만들어 두고, 버튼을 누른 순간 바로 호출 (아이폰 공유 화면은 누른 직후에만 열림)
+async function saveFilesToGallery(recs, files) {
   if (isIOS && navigator.canShare && navigator.canShare({ files })) {
     try { await navigator.share({ files }); } catch (e) { if (e.name === 'AbortError') return false; throw e; }
   } else {
@@ -385,6 +386,14 @@ async function backupToGallery(recs) {
   }
   for (const r of recs) { r.backedUp = true; await DB.put(r); }
   return true;
+}
+async function backupToGallery(recs) { return saveFilesToGallery(recs, await prepareFiles(recs)); }
+
+function openFeedback() {
+  if (!FEEDBACK_URL) { toast('의견 보내기 창구를 준비하고 있어요'); return; }
+  const info = `앱 ${APP.version} · ${isIOS ? '아이폰' : /Android/i.test(navigator.userAgent) ? '안드로이드' : 'PC'} · ${navigator.userAgent.slice(0, 120)}`;
+  try { navigator.clipboard.writeText(info).then(() => toast('기기 정보를 복사했어요. 폼 내용 칸에 붙여넣어 주세요'), () => {}); } catch (e) { /* 복사 못 해도 괜찮음 */ }
+  window.open(FEEDBACK_URL, '_blank');
 }
 
 // ------------------------------------------------------------ 메인
@@ -401,7 +410,7 @@ async function renderHome() {
   $('#homeBadge').hidden = !n;
   $('#homeBadge').textContent = n;
   $('#homeUpSub').textContent = n ? `안 올린 사진 ${n}장` : '구글 드라이브로 보내기';
-  $('#homeNote').textContent = `v${APP.version} · 사진과 보드판 정보는 이 휴대폰에만 저장되고, 업로드할 때만 드라이브로 갑니다.`;
+  $('#homeNote').textContent = `${TEST_BUILD ? '테스트 버전(무료) · ' : ''}v${APP.version} · 사진과 보드판 정보는 이 휴대폰에만 저장되고, 업로드할 때만 드라이브로 갑니다.`;
 }
 
 // ------------------------------------------------------------ 보드판 정보
@@ -706,7 +715,7 @@ async function onCamera(file) {
     S.compose.prev = renderTo(document.createElement('canvas'), bmp, 1400, null);
     renderCompose();
   } catch (e) {
-    modal('사진을 열 수 없습니다', `<p>${esc(e.message || e)}</p>`); back();
+    modal('사진을 열 수 없습니다', `<p>${esc(e.message || e)}</p>`, [{ label: '문제 신고', onClick: () => { openFeedback(); } }, { label: '확인', primary: true, value: true }]); back();
   } finally { $('#cvBusy').hidden = true; }
 }
 function renderCompose() {
@@ -757,7 +766,7 @@ function bindCompose() {
       const rec = await saveRecord(c.bmp, c.tpl, fields, c.opts, c.date);
       await afterSave(rec);
     } catch (e) {
-      modal('저장 실패', `<p>${esc(e.message || e)}</p><p>휴대폰 저장 공간을 확인하세요.</p>`);
+      modal('저장 실패', `<p>${esc(e.message || e)}</p><p>휴대폰 저장 공간을 확인하세요.</p>`, [{ label: '문제 신고', onClick: () => { openFeedback(); } }, { label: '확인', primary: true, value: true }]);
     } finally { $('#btnSave').disabled = false; }
   };
 }
@@ -765,17 +774,20 @@ async function afterSave(rec) {
   const next = [{ label: '메인으로', value: 'home' }, { label: '다음 사진 찍기', value: 'next', primary: true }];
   const pr = rec.board.pair;
   let html = `<p><b>${esc(rec.fileName)}</b><br>앱에 저장했습니다.${pr ? `<br>묶음 <b>${esc(pr.group || '(없음)')}</b> · ${esc(pr.side)}` : ''}</p>`;
-  if (S.settings.backup && !isIOS) {
+  const mode = backupMode();
+  if (mode === 'each' && !isIOS) {
     backupToGallery([rec]).catch(() => {});
     html += '<p>갤러리(다운로드 폴더)에도 백업했습니다.</p>';
   }
-  if (S.settings.backup && isIOS) {
-    html += '<p>아이폰은 아래 버튼을 눌러 공유 화면에서 <b>[이미지 저장]</b>을 고르면 사진첩에 백업됩니다.</p>';
-    next.unshift({ label: '사진첩에 백업', onClick: async () => {
-      try { if (await backupToGallery([rec])) toast('사진첩 백업 완료'); } catch (e) { toast('백업하지 못했습니다'); }
+  if (mode === 'each' && isIOS) {
+    const files = await prepareFiles([rec]).catch(() => null);
+    html += '<p>아래 [사진첩에 백업]을 누르고 공유 화면에서 <b>[이미지 저장]</b>을 고르세요.<br><small>여러 장을 한 번에 하려면 설정에서 백업을 "모아서"로 바꾸세요.</small></p>';
+    if (files) next.unshift({ label: '사진첩에 백업', onClick: async () => {
+      try { if (await saveFilesToGallery([rec], files)) toast('사진첩 백업 완료'); } catch (e) { toast('백업하지 못했습니다'); }
       return 'keep';
     } });
   }
+  if (mode === 'batch') html += '<p>사진첩 백업은 [업로드] 화면에서 모아서 한 번에 할 수 있어요.</p>';
   const r = await modal('저장 완료', html, next);
   S.compose = null;
   if (r === 'next') { S.history = ['home']; shoot(); } else { S.history = []; go('home', false); }
@@ -854,9 +866,10 @@ async function renderUpload() {
   $('#upList').innerHTML = keys.length ? keys.map((d) => `<div class="up-day"><label class="up-day-h"><input type="checkbox" data-day="${d}" ${days[d].every((p) => S.upSel.has(p.id)) ? 'checked' : ''}>${d.replace(/-/g, '.')} · ${days[d].length}장</label>
     ${days[d].map((p) => `<label class="up-item"><input type="checkbox" data-id="${p.id}" ${S.upSel.has(p.id) ? 'checked' : ''}><img src="${p.thumb}" alt="">
       <span class="t"><b>${esc(p.fileName)}</b><br><small>${esc(folderText(p.folder))} · ${esc(p.template)}${p.board.pair ? ' · ' + esc((p.board.pair.group || '묶음 없음') + ' ' + p.board.pair.side) : ''}${p.board.board_burned ? '' : ' · 보드판 숨김'}</small></span>
-      ${p.uploaded ? '<span class="st">올림</span>' : ''}</label>`).join('')}</div>`).join('')
+      ${p.uploaded ? '<span class="st">올림</span>' : ''}${p.backedUp ? '' : '<span class="st nb">백업 전</span>'}</label>`).join('')}</div>`).join('')
     : '<p class="empty">올릴 사진이 없습니다.<br>사진을 찍거나 갤러리에서 불러오세요.</p>';
   $('#upActions').hidden = !list.length;
+  renderBackupCard();
   $$('#upQuality button').forEach((b) => b.classList.toggle('on', b.dataset.v === S.settings.quality));
   $('#upQualityHint').textContent = { orig: '찍은 크기 그대로 올립니다 (장당 3~8MB).', 2000: '사진대지에 충분한 화질입니다 (장당 약 1MB).', 1280: '가장 가볍게 올립니다 (장당 약 0.4MB).' }[S.settings.quality];
   const folders = [...new Set(list.filter((p) => S.upSel.has(p.id)).map((p) => folderText(p.folder)))];
@@ -866,6 +879,35 @@ async function renderUpload() {
 }
 const selectedPhotos = () => S.photos.filter((p) => S.upSel.has(p.id));
 const qualitySide = () => (S.settings.quality === 'orig' ? 0 : +S.settings.quality);
+
+// 아직 갤러리에 백업 안 한 사진을 모아서 한 번에 (아이폰 공유는 한 번에 20장씩)
+let BK = null;      // {recs, files}
+async function renderBackupCard() {
+  const left = (S.photos || []).filter((p) => !p.backedUp);
+  const box = $('#bkCard');
+  box.hidden = !left.length || backupMode() === 'off';
+  if (box.hidden) return;
+  const btn = $('#btnBackup');
+  if (BK && BK.files) { btn.textContent = `📥 지금 ${BK.files.length}장 ${isIOS ? '사진첩에' : '갤러리에'} 저장`; btn.classList.add('primary'); }
+  else { btn.textContent = `안 백업한 사진 ${left.length}장 ${isIOS ? '사진첩' : '갤러리'}에 저장`; btn.classList.remove('primary'); }
+  $('#bkHint').textContent = isIOS ? `한 번에 최대 20장씩 공유 화면이 열려요. [이미지 저장]을 고르세요.` : '휴대폰의 다운로드 앨범에 저장됩니다.';
+}
+async function backupBatch() {
+  const btn = $('#btnBackup');
+  if (BK && BK.files) {                          // 2단계: 누른 순간 바로 저장
+    const { recs, files } = BK; BK = null;
+    try { if (await saveFilesToGallery(recs, files)) toast(`${recs.length}장 백업 완료`); } catch (e) { toast('백업하지 못했습니다'); }
+    S.photos = await DB.all(); renderBackupCard(); renderUpload();
+    return;
+  }
+  const recs = (S.photos || []).filter((p) => !p.backedUp).slice(0, isIOS ? 20 : 50);
+  if (!recs.length) return;
+  btn.disabled = true; btn.textContent = '사진 준비 중…';
+  try { BK = { recs, files: await prepareFiles(recs) }; } catch (e) { BK = null; toast('사진을 준비하지 못했습니다'); }
+  btn.disabled = false;
+  if (!isIOS && BK) return backupBatch();         // 안드로이드는 바로 저장
+  renderBackupCard();
+}
 
 async function deleteSelected() {
   const recs = selectedPhotos();
@@ -900,9 +942,11 @@ async function shareUpload() {
 
 // ------------------------------------------------------------ 설정
 function renderSettings() {
-  $('#setBackup').checked = S.settings.backup;
-  $('#setBackupHint').textContent = isIOS ? '아이폰: 저장할 때 [사진첩에 백업] 버튼이 나옵니다. 공유 화면에서 [이미지 저장]을 고르세요.' : '안드로이드: 저장할 때 갤러리의 "다운로드" 앨범에 자동으로 백업됩니다.';
-  $('#setVer').textContent = `버전 ${APP.version}`;
+  $$('#setBackupMode button').forEach((b) => b.classList.toggle('on', b.dataset.v === backupMode()));
+  $('#setBackupHint').textContent = { each: isIOS ? '저장할 때마다 [사진첩에 백업] 버튼이 나옵니다.' : '저장할 때마다 다운로드 앨범에 자동으로 백업됩니다.',
+    batch: '[업로드] 화면에서 안 백업한 사진을 모아서 한 번에 저장합니다. (아이폰 추천)',
+    off: '갤러리에 백업하지 않습니다. 앱 데이터가 지워지면 사진도 사라지니 주의하세요.' }[backupMode()];
+  $('#setVer').textContent = `${TEST_BUILD ? '테스트 버전(무료) ' : '버전 '}${APP.version}`;
 }
 
 // ------------------------------------------------------------ 이벤트 연결
@@ -960,7 +1004,9 @@ function bind() {
   $('#upQuality').onclick = (e) => { const v = e.target.dataset.v; if (v) { S.settings.quality = v; saveState(); renderUpload(); } };
   $('#btnShare').onclick = shareUpload;
   $('#btnUpDelete').onclick = deleteSelected;
-  $('#setBackup').onchange = (e) => { S.settings.backup = e.target.checked; saveState(); };
+  $('#setBackupMode').onclick = (e) => { const v = e.target.dataset.v; if (v) { S.settings.backupMode = v; saveState(); renderSettings(); } };
+  $('#btnBackup').onclick = backupBatch;
+  $$('[data-feedback]').forEach((b) => { b.onclick = openFeedback; });
   $('#btnCleanUp').onclick = async () => {
     const done = (await DB.all()).filter((p) => p.uploaded);
     if (!done.length) return toast('정리할 사진이 없습니다');
@@ -994,7 +1040,7 @@ function escapeInApp() {
 function notifyUpdate() {
   const last = LS.get('lastVersion', null);
   LS.set('lastVersion', APP.version);
-  if (!last || last === APP.version) return;
+  if (!last || cmpVer(APP.version, last) <= 0) return;   // 같거나 예전 번호(이름 바꾸며 1.0.0으로 초기화)면 조용히
   const vs = Object.keys(CHANGES).filter((v) => cmpVer(v, last) > 0 && cmpVer(v, APP.version) <= 0).sort(cmpVer).reverse();
   const what = vs.map((v) => CHANGES[v]).slice(0, 2).join(' · ');
   setTimeout(() => toast(`✓ ${APP.version} 버전으로 업데이트됐어요${what ? ' · ' + what : ''}`, 4500), 1500);
@@ -1008,7 +1054,8 @@ function cmpVer(a, b) {
 function start() {
   T.load();
   if (!T.byName(S.tpl)) S.tpl = T.list[0].name;
-  $('#splashVer').textContent = `v${APP.version}`;
+  $('#splashVer').textContent = `${TEST_BUILD ? '테스트 버전 · ' : ''}v${APP.version}`;
+  $('#testBadge').hidden = !TEST_BUILD;
   bind();
   go('home', false);
   setTimeout(() => {

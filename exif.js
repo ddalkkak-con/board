@@ -1,7 +1,7 @@
 /* 사진 파일 안에 보드판 정보 넣기·읽기 (EXIF)
    - 넣기: UserComment(문자코드 8바이트 0 + UTF-8 JSON), DateTimeOriginal, Software
    - 읽기: UserComment / DateTimeOriginal
-   PC '문학 사진대지 생성기'가 같은 칸을 읽는다. 규격: 문서/보드판앱_연동규격.md (v2) */
+   PC '딸깍 사진대지'가 같은 칸을 읽는다. 규격: 문서/보드판앱_연동규격.md (v2) */
 (function (root) {
   'use strict';
   const enc = new TextEncoder();
