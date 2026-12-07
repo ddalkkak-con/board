@@ -3,9 +3,10 @@
    보드판 정보는 사진 파일 안(EXIF)과 파일 이름에 함께 남아 PC '문학 사진대지 생성기'가 읽는다. */
 {
 'use strict';
-const APP = { name: '문학 사진대지 보드판', version: '1.1.1', kind: 'sajin-board-template' };
+const APP = { name: '문학 사진대지 보드판', version: '1.2.0', kind: 'sajin-board-template' };
 // 업데이트하면 버전과 바뀐 점을 여기에 한 줄 추가 → 새 버전으로 처음 켤 때 메인 화면에 잠깐 알려 줌
 const CHANGES = {
+  '1.2.0': '조치 전·후를 따로 찍기(묶음 고르기), 업로드 화면에서 사진 삭제',
   '1.1.1': '업데이트되면 바뀐 점을 알려 드려요',
   '1.1.0': '업로드를 공유로 보내기(드라이브 앱)로 단순하게 바꿨어요',
   '1.0.1': '카카오톡에서 열면 크롬으로 넘겨 줘요',
@@ -638,7 +639,59 @@ function bindEditor() {
 function uniqueField(base) { let n = base, k = 2; while (ED.t.fields.some((f) => f.name === n)) n = `${base}${k++}`; return n; }
 
 // ------------------------------------------------------------ 촬영 → 보드판 붙이기
-function shoot() { $('#camInput').value = ''; $('#camInput').click(); }
+function openCamera() { $('#camInput').value = ''; $('#camInput').click(); }
+function shoot() { if (T.cur.stages.length) stageChooser(); else openCamera(); }
+
+// 비교(전·중·후) 양식: 어떤 묶음의 어떤 사진을 찍을지 고른 뒤 카메라를 연다
+function groupStatus(tpl) {
+  const map = new Map();       // 묶음 → {stages:Set, last}
+  (S.photos || []).forEach((p) => {
+    const pr = p.board && p.board.pair;
+    if (p.template !== tpl.name || !pr || !pr.group) return;
+    const g = map.get(pr.group) || { stages: new Set(), last: 0 };
+    g.stages.add(tpl.stages.indexOf(pr.side)); g.last = Math.max(g.last, p.created);
+    map.set(pr.group, g);
+  });
+  return [...map.entries()].sort((a, b) => b[1].last - a[1].last).slice(0, 12);
+}
+function nextGroupName(list) {
+  const last = list.length ? list[0][0] : (S.group || '');
+  const m = last.match(/^(.*?)(\d+)$/);
+  if (m) return m[1] + String(+m[2] + 1).padStart(m[2].length, '0');
+  return last ? last + '-2' : '묶음-01';
+}
+async function stageChooser() {
+  const tpl = T.cur;
+  S.photos = await DB.all().catch(() => []);
+  const list = groupStatus(tpl);
+  const firstMissing = (g) => { const st = (list.find((x) => x[0] === g) || [0, { stages: new Set() }])[1].stages; const i = tpl.stages.findIndex((_, k) => !st.has(k)); return i < 0 ? 0 : i; };
+  let group = nextGroupName(list), stage = 0;
+  const html = `<p>같은 묶음 이름끼리 PC에서 전·후가 짝지어집니다. 전이나 후만 찍어도 됩니다.</p>
+    <label class="lbl">묶음</label>
+    <div class="grp-new"><input class="inp" id="chGroup" value="${esc(group)}" placeholder="예: 균열-01"><span class="tag-new">새 묶음</span></div>
+    ${list.length ? `<label class="lbl">이어서 찍기 (최근 묶음)</label><div class="grp-list">${list.map(([g, v]) => `<button class="grp" data-g="${esc(g)}"><b>${esc(g)}</b><span>${tpl.stages.map((s, k) => `<i class="${v.stages.has(k) ? 'ok' : ''}">${esc(s.replace(/^조치\s*/, ''))}${v.stages.has(k) ? ' ✓' : ''}</i>`).join('')}</span></button>`).join('')}</div>` : ''}
+    <label class="lbl">찍을 사진</label>
+    <div class="seg big" id="chStage">${tpl.stages.map((s, k) => `<button data-v="${k}" class="${k === stage ? 'on' : ''}">${esc(s)}</button>`).join('')}</div>`;
+  const ready = modal('어떤 사진을 찍을까요?', html, [
+    { label: '취소', value: false },
+    { label: '📷 촬영', primary: true, value: true, onClick: () => {
+      group = $('#chGroup').value.trim();
+      if (!group) { toast('묶음 이름을 입력하세요'); return 'keep'; }
+      S.group = group; S.stage = stage; saveState();
+      openCamera();                 // 버튼을 누른 그 순간에 카메라를 열어야 휴대폰이 막지 않음
+    } },
+  ]);
+  const body = $('#mBody');
+  const setStage = (k) => { stage = k; body.querySelectorAll('#chStage button').forEach((b) => b.classList.toggle('on', +b.dataset.v === k)); };
+  const markNew = () => { const v = $('#chGroup').value.trim(); body.querySelector('.tag-new').hidden = list.some(([g]) => g === v); body.querySelectorAll('.grp').forEach((b) => b.classList.toggle('on', b.dataset.g === v)); };
+  body.onclick = (e) => {
+    const g = e.target.closest('.grp'); const st = e.target.closest('#chStage button');
+    if (g) { $('#chGroup').value = g.dataset.g; setStage(firstMissing(g.dataset.g)); markNew(); }
+    if (st) setStage(+st.dataset.v);
+  };
+  body.oninput = markNew;
+  await ready;
+}
 async function onCamera(file) {
   if (!file) return;
   const tpl = T.cur;
@@ -702,8 +755,6 @@ function bindCompose() {
     try {
       const fields = resolveFields(c.tpl, c.date);
       const rec = await saveRecord(c.bmp, c.tpl, fields, c.opts, c.date);
-      if (c.tpl.stages.length && c.opts.stage < c.tpl.stages.length - 1) { c.opts.stage += 1; S.stage = c.opts.stage; }
-      else if (c.tpl.stages.length) { S.stage = 0; }
       await afterSave(rec);
     } catch (e) {
       modal('저장 실패', `<p>${esc(e.message || e)}</p><p>휴대폰 저장 공간을 확인하세요.</p>`);
@@ -712,7 +763,8 @@ function bindCompose() {
 }
 async function afterSave(rec) {
   const next = [{ label: '메인으로', value: 'home' }, { label: '다음 사진 찍기', value: 'next', primary: true }];
-  let html = `<p><b>${esc(rec.fileName)}</b><br>앱에 저장했습니다.</p>`;
+  const pr = rec.board.pair;
+  let html = `<p><b>${esc(rec.fileName)}</b><br>앱에 저장했습니다.${pr ? `<br>묶음 <b>${esc(pr.group || '(없음)')}</b> · ${esc(pr.side)}` : ''}</p>`;
   if (S.settings.backup && !isIOS) {
     backupToGallery([rec]).catch(() => {});
     html += '<p>갤러리(다운로드 폴더)에도 백업했습니다.</p>';
@@ -801,7 +853,7 @@ async function renderUpload() {
   const keys = Object.keys(days).sort().reverse();
   $('#upList').innerHTML = keys.length ? keys.map((d) => `<div class="up-day"><label class="up-day-h"><input type="checkbox" data-day="${d}" ${days[d].every((p) => S.upSel.has(p.id)) ? 'checked' : ''}>${d.replace(/-/g, '.')} · ${days[d].length}장</label>
     ${days[d].map((p) => `<label class="up-item"><input type="checkbox" data-id="${p.id}" ${S.upSel.has(p.id) ? 'checked' : ''}><img src="${p.thumb}" alt="">
-      <span class="t"><b>${esc(p.fileName)}</b><br><small>${esc(folderText(p.folder))} · ${esc(p.template)}${p.board.board_burned ? '' : ' · 보드판 숨김'}</small></span>
+      <span class="t"><b>${esc(p.fileName)}</b><br><small>${esc(folderText(p.folder))} · ${esc(p.template)}${p.board.pair ? ' · ' + esc((p.board.pair.group || '묶음 없음') + ' ' + p.board.pair.side) : ''}${p.board.board_burned ? '' : ' · 보드판 숨김'}</small></span>
       ${p.uploaded ? '<span class="st">올림</span>' : ''}</label>`).join('')}</div>`).join('')
     : '<p class="empty">올릴 사진이 없습니다.<br>사진을 찍거나 갤러리에서 불러오세요.</p>';
   $('#upActions').hidden = !list.length;
@@ -814,6 +866,18 @@ async function renderUpload() {
 }
 const selectedPhotos = () => S.photos.filter((p) => S.upSel.has(p.id));
 const qualitySide = () => (S.settings.quality === 'orig' ? 0 : +S.settings.quality);
+
+async function deleteSelected() {
+  const recs = selectedPhotos();
+  if (!recs.length) return toast('지울 사진을 고르세요');
+  const notUp = recs.filter((r) => !r.uploaded).length;
+  const ok = await confirmBox('사진 삭제', `고른 사진 ${recs.length}장을 앱에서 지웁니다.` +
+    (notUp ? `\n이 중 ${notUp}장은 아직 올리지 않은 사진입니다.` : '') + '\n(갤러리·드라이브에 저장된 사진은 그대로 남습니다)', '삭제', true);
+  if (!ok) return;
+  for (const r of recs) { await DB.del(r.id); S.upSel.delete(r.id); }
+  toast(`${recs.length}장을 지웠습니다`);
+  renderUpload();
+}
 
 async function shareUpload() {
   const recs = selectedPhotos(); if (!recs.length) return toast('올릴 사진을 고르세요');
@@ -895,6 +959,7 @@ function bind() {
   };
   $('#upQuality').onclick = (e) => { const v = e.target.dataset.v; if (v) { S.settings.quality = v; saveState(); renderUpload(); } };
   $('#btnShare').onclick = shareUpload;
+  $('#btnUpDelete').onclick = deleteSelected;
   $('#setBackup').onchange = (e) => { S.settings.backup = e.target.checked; saveState(); };
   $('#btnCleanUp').onclick = async () => {
     const done = (await DB.all()).filter((p) => p.uploaded);

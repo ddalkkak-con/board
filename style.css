@@ -191,3 +191,14 @@ details[open] summary{margin-bottom:10px}
   background:#1F2633;color:#fff;padding:12px 18px;border-radius:12px;font-size:14.5px;max-width:90vw;box-shadow:0 8px 24px rgba(0,0,0,.2)}
 @media(max-width:360px){.menu-btn{min-height:132px;padding:13px}.menu-btn b{font-size:15.5px}}
 #edPos{display:grid;grid-template-columns:1fr 1fr}
+
+/* 비교 양식: 묶음 고르기 */
+.grp-new{position:relative}
+.grp-new .tag-new{position:absolute;right:10px;top:50%;transform:translateY(-50%);font-size:12px;font-weight:700;color:var(--blue);background:var(--blue-l);padding:3px 8px;border-radius:999px}
+.grp-list{display:flex;flex-direction:column;gap:6px;max-height:34vh;overflow:auto}
+.grp{display:flex;justify-content:space-between;align-items:center;gap:8px;min-height:44px;padding:8px 12px;border:1px solid var(--line);border-radius:10px;background:#fff;cursor:pointer;text-align:left}
+.grp.on{border-color:var(--blue);background:var(--blue-l)}
+.grp b{font-size:14.5px}
+.grp span{display:flex;gap:4px;flex:none}
+.grp i{font-style:normal;font-size:12px;padding:2px 7px;border-radius:6px;background:var(--bg);color:var(--mute)}
+.grp i.ok{background:#E3F5EC;color:var(--green);font-weight:700}
