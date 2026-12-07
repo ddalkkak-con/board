@@ -3,7 +3,13 @@
    보드판 정보는 사진 파일 안(EXIF)과 파일 이름에 함께 남아 PC '문학 사진대지 생성기'가 읽는다. */
 {
 'use strict';
-const APP = { name: '문학 사진대지 보드판', version: '1.0.0', kind: 'sajin-board-template' };
+const APP = { name: '문학 사진대지 보드판', version: '1.1.1', kind: 'sajin-board-template' };
+// 업데이트하면 버전과 바뀐 점을 여기에 한 줄 추가 → 새 버전으로 처음 켤 때 메인 화면에 잠깐 알려 줌
+const CHANGES = {
+  '1.1.1': '업데이트되면 바뀐 점을 알려 드려요',
+  '1.1.0': '업로드를 공유로 보내기(드라이브 앱)로 단순하게 바꿨어요',
+  '1.0.1': '카카오톡에서 열면 크롬으로 넘겨 줘요',
+};
 const $ = (s) => document.querySelector(s);
 const $$ = (s) => Array.from(document.querySelectorAll(s));
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -112,7 +118,7 @@ const S = {
   autoDate: LS.get('autoDate', {}),        // {양식이름: {칸: true/false}} 날짜 칸 자동 여부
   stage: 0, group: LS.get('group', ''),
   recentGroups: LS.get('recentGroups', []),
-  settings: Object.assign({ clientId: '', root: '문학 사진대지 보드판', backup: true, quality: '2000' }, LS.get('settings', {})),
+  settings: Object.assign({ backup: true, quality: '2000' }, LS.get('settings', {})),
   compose: null, gallery: [], history: [], photos: [],
 };
 const saveState = () => { LS.set('tpl', S.tpl); LS.set('values', S.values); LS.set('autoDate', S.autoDate); LS.set('group', S.group); LS.set('settings', S.settings); };
@@ -544,9 +550,9 @@ function renderNamePreview() {
   const t = ED.t;
   const f = resolveFields(t, new Date(), sampleValues(t));
   const n = buildNames(t, f, '균열-01', t.stages[0] || '');
-  $('#edNamePreview').innerHTML = `예시) <b>${esc([APP_ROOT(), ...n.folder].join(' / '))} /</b><br>${esc(n.stem)}_001.jpg`;
+  $('#edNamePreview').innerHTML = `예시) 추천 폴더: <b>${esc(folderText(n.folder))}</b><br>파일 이름: <b>${esc(n.stem)}_001.jpg</b>`;
 }
-const APP_ROOT = () => S.settings.root || '문학 사진대지 보드판';
+const folderText = (f) => (f.length ? f.join(' / ') : '(폴더 지정 안 함)');
 
 function bindEditor() {
   const ef = $('#edFields');
@@ -675,7 +681,7 @@ function drawPreview() {
   const cv = $('#cv');
   renderTo(cv, c.prev, 1400, o.burn ? { tpl, rows: boardRows(tpl, fields, stageLabel), opts: o } : null);
   const n = buildNames(tpl, fields, o.group || '', stageLabel);
-  $('#cmpName').innerHTML = `저장 이름: <b>${esc(n.stem)}_###.jpg</b><br>드라이브 폴더: ${esc([APP_ROOT(), ...n.folder].join(' / '))}`;
+  $('#cmpName').innerHTML = `저장 이름: <b>${esc(n.stem)}_###.jpg</b><br>추천 폴더: ${esc(folderText(n.folder))}`;
 }
 function bindCompose() {
   const seg = (sel, fn) => { $(sel).onclick = (e) => { const v = e.target.dataset.v; if (v !== undefined && S.compose) { fn(v); renderCompose(); } }; };
@@ -795,14 +801,16 @@ async function renderUpload() {
   const keys = Object.keys(days).sort().reverse();
   $('#upList').innerHTML = keys.length ? keys.map((d) => `<div class="up-day"><label class="up-day-h"><input type="checkbox" data-day="${d}" ${days[d].every((p) => S.upSel.has(p.id)) ? 'checked' : ''}>${d.replace(/-/g, '.')} · ${days[d].length}장</label>
     ${days[d].map((p) => `<label class="up-item"><input type="checkbox" data-id="${p.id}" ${S.upSel.has(p.id) ? 'checked' : ''}><img src="${p.thumb}" alt="">
-      <span class="t"><b>${esc(p.fileName)}</b><br><small>${esc([APP_ROOT(), ...p.folder].join(' / '))} · ${esc(p.template)}${p.board.board_burned ? '' : ' · 보드판 숨김'}</small></span>
+      <span class="t"><b>${esc(p.fileName)}</b><br><small>${esc(folderText(p.folder))} · ${esc(p.template)}${p.board.board_burned ? '' : ' · 보드판 숨김'}</small></span>
       ${p.uploaded ? '<span class="st">올림</span>' : ''}</label>`).join('')}</div>`).join('')
     : '<p class="empty">올릴 사진이 없습니다.<br>사진을 찍거나 갤러리에서 불러오세요.</p>';
   $('#upActions').hidden = !list.length;
   $$('#upQuality button').forEach((b) => b.classList.toggle('on', b.dataset.v === S.settings.quality));
   $('#upQualityHint').textContent = { orig: '찍은 크기 그대로 올립니다 (장당 3~8MB).', 2000: '사진대지에 충분한 화질입니다 (장당 약 1MB).', 1280: '가장 가볍게 올립니다 (장당 약 0.4MB).' }[S.settings.quality];
-  $('#upDriveHint').textContent = S.settings.clientId ? `드라이브의 '${APP_ROOT()}' 폴더 아래에 양식 설정대로 정리됩니다.` : '드라이브 바로 올리기는 설정에서 연결 정보를 넣어야 쓸 수 있습니다. 지금은 [공유로 보내기]를 쓰세요.';
-  $('#btnDrive').disabled = !S.settings.clientId;
+  const folders = [...new Set(list.filter((p) => S.upSel.has(p.id)).map((p) => folderText(p.folder)))];
+  $('#upDriveHint').innerHTML = `공유 화면에서 <b>드라이브</b>를 고르고, 저장할 폴더를 선택하세요.` +
+    (folders.length ? `<br>추천 폴더: <b>${esc(folders.slice(0, 3).join(', '))}</b>${folders.length > 3 ? ' 외' : ''}` : '') +
+    '<br>보드판 정보는 사진 파일 안과 파일 이름에 들어 있어 PC 프로그램이 그대로 읽습니다.';
 }
 const selectedPhotos = () => S.photos.filter((p) => S.upSel.has(p.id));
 const qualitySide = () => (S.settings.quality === 'orig' ? 0 : +S.settings.quality);
@@ -816,7 +824,7 @@ async function shareUpload() {
     prog.hidden = true;
     if (navigator.canShare && navigator.canShare({ files })) {
       await navigator.share({ files });
-      if (await confirmBox('공유', '드라이브에 저장을 마쳤나요?\n[예]를 누르면 이 사진들을 "올림"으로 표시합니다.', '예')) {
+      if (await confirmBox('보내기 완료?', '드라이브(또는 다른 앱)에 저장을 마쳤나요?\n[예]를 누르면 이 사진들을 "올림"으로 표시합니다.', '예')) {
         for (const r of recs) { r.uploaded = true; r.uploadedAt = Date.now(); await DB.put(r); }
       }
     } else {
@@ -826,101 +834,8 @@ async function shareUpload() {
   } catch (e) { if (e.name !== 'AbortError') modal('공유 실패', `<p>${esc(e.message || e)}</p>`); } finally { prog.hidden = true; renderUpload(); }
 }
 
-// 구글 드라이브 (Google Identity Services + Drive API, 권한: 앱이 만든 파일만)
-const Drive = {
-  token: null, exp: 0, client: null,
-  loadGis() {
-    if (window.google && google.accounts && google.accounts.oauth2) return Promise.resolve();
-    return new Promise((res, rej) => {
-      const s = document.createElement('script'); s.src = 'https://accounts.google.com/gsi/client';
-      s.onload = () => res(); s.onerror = () => rej(new Error('구글 로그인 도구를 불러오지 못했습니다 (인터넷 확인)'));
-      document.head.appendChild(s);
-    });
-  },
-  async auth() {
-    if (this.token && Date.now() < this.exp - 60000) return this.token;
-    await this.loadGis();
-    return new Promise((res, rej) => {
-      this.client = google.accounts.oauth2.initTokenClient({
-        client_id: S.settings.clientId, scope: 'https://www.googleapis.com/auth/drive.file',
-        callback: (r) => { if (r.error) return rej(new Error(r.error_description || r.error)); this.token = r.access_token; this.exp = Date.now() + r.expires_in * 1000; res(this.token); },
-        error_callback: (e) => rej(new Error(e.message || '로그인이 취소되었습니다')),
-      });
-      this.client.requestAccessToken({ prompt: this.token ? '' : 'consent' });
-    });
-  },
-  async api(url, opt = {}) {
-    const r = await fetch(url, { ...opt, headers: { Authorization: 'Bearer ' + this.token, ...(opt.headers || {}) } });
-    if (!r.ok) throw new Error(`드라이브 오류 ${r.status}: ${(await r.text()).slice(0, 160)}`);
-    return r.json();
-  },
-  async folder(name, parent) {
-    const cache = LS.get('folders', {});
-    const key = (parent || 'root') + '/' + name;
-    if (cache[key]) return cache[key];
-    const q = `name='${name.replace(/\\/g, '\\\\').replace(/'/g, "\\'")}' and mimeType='application/vnd.google-apps.folder' and trashed=false and '${parent || 'root'}' in parents`;
-    const found = await this.api(`https://www.googleapis.com/drive/v3/files?q=${encodeURIComponent(q)}&fields=files(id)&spaces=drive`);
-    let id = found.files && found.files[0] && found.files[0].id;
-    if (!id) {
-      const made = await this.api('https://www.googleapis.com/drive/v3/files?fields=id', {
-        method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ name, mimeType: 'application/vnd.google-apps.folder', parents: [parent || 'root'] }),
-      });
-      id = made.id;
-    }
-    cache[key] = id; LS.set('folders', cache);
-    return id;
-  },
-  async path(parts) { let id = 'root'; for (const p of parts) id = await this.folder(p, id === 'root' ? null : id); return id; },
-  async upload(blob, name, mime, parent, existingId) {
-    const meta = existingId ? { name } : { name, parents: [parent] };
-    const b = 'mb' + Math.random().toString(36).slice(2);
-    const body = new Blob([`--${b}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n${JSON.stringify(meta)}\r\n--${b}\r\nContent-Type: ${mime}\r\n\r\n`, blob, `\r\n--${b}--`]);
-    const url = existingId ? `https://www.googleapis.com/upload/drive/v3/files/${existingId}?uploadType=multipart&fields=id`
-      : 'https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id';
-    return this.api(url, { method: existingId ? 'PATCH' : 'POST', headers: { 'Content-Type': `multipart/related; boundary=${b}` }, body });
-  },
-  async putTemplate(tpl, rootId) {
-    const dir = await this.folder('_양식', rootId);
-    const name = `${tpl.name}.json`;
-    const q = `name='${name.replace(/'/g, "\\'")}' and '${dir}' in parents and trashed=false`;
-    const f = await this.api(`https://www.googleapis.com/drive/v3/files?q=${encodeURIComponent(q)}&fields=files(id)`);
-    const blob = new Blob([JSON.stringify(tpl, null, 2)], { type: 'application/json' });
-    await this.upload(blob, name, 'application/json', dir, f.files && f.files[0] && f.files[0].id);
-  },
-};
-async function driveUpload() {
-  const recs = selectedPhotos().filter((r) => !r.uploaded || $('#upShowDone').checked);
-  if (!recs.length) return toast('올릴 사진을 고르세요');
-  const prog = $('#upProg'); prog.hidden = false;
-  const bar = prog.querySelector('i'), txt = prog.querySelector('span');
-  $('#btnDrive').disabled = true;
-  let done = 0;
-  try {
-    txt.textContent = '구글 로그인 중…';
-    await Drive.auth();
-    const root = await Drive.path([APP_ROOT()]);
-    const used = [...new Set(recs.map((r) => r.template))];
-    for (const n of used) { const t = T.byName(n); if (t) await Drive.putTemplate(t, root).catch(() => {}); }   // PC가 양식을 알 수 있게
-    for (const r of recs) {
-      txt.textContent = `${done + 1} / ${recs.length} 올리는 중…`;
-      const dir = await Drive.path([APP_ROOT(), ...r.folder]);
-      const file = await finalFile(r, qualitySide());
-      await Drive.upload(file, r.fileName, 'image/jpeg', dir);
-      r.uploaded = true; r.uploadedAt = Date.now(); await DB.put(r);
-      done++; bar.style.width = `${(done / recs.length) * 100}%`;
-    }
-    toast(`${done}장을 드라이브에 올렸습니다`, 3200);
-  } catch (e) {
-    if (String(e.message).includes('404')) LS.set('folders', {});     // 지워진 폴더 기억 지우기
-    modal('업로드 중단', `<p>${done}장 올린 뒤 멈췄습니다.</p><p>${esc(e.message || e)}</p><p>인터넷이 되는 곳에서 다시 [구글 드라이브에 올리기]를 누르면 남은 사진만 올립니다.</p>`);
-  } finally { prog.hidden = true; bar.style.width = '0'; $('#btnDrive').disabled = !S.settings.clientId; S.upSel = new Set(S.photos.filter((p) => !p.uploaded).map((p) => p.id)); renderUpload(); }
-}
-
 // ------------------------------------------------------------ 설정
 function renderSettings() {
-  $('#setClientId').value = S.settings.clientId;
-  $('#setRoot').value = APP_ROOT();
   $('#setBackup').checked = S.settings.backup;
   $('#setBackupHint').textContent = isIOS ? '아이폰: 저장할 때 [사진첩에 백업] 버튼이 나옵니다. 공유 화면에서 [이미지 저장]을 고르세요.' : '안드로이드: 저장할 때 갤러리의 "다운로드" 앨범에 자동으로 백업됩니다.';
   $('#setVer').textContent = `버전 ${APP.version}`;
@@ -979,17 +894,7 @@ function bind() {
     }
   };
   $('#upQuality').onclick = (e) => { const v = e.target.dataset.v; if (v) { S.settings.quality = v; saveState(); renderUpload(); } };
-  $('#btnDrive').onclick = driveUpload;
   $('#btnShare').onclick = shareUpload;
-  $('#btnSetSave').onclick = () => {
-    S.settings.clientId = $('#setClientId').value.trim();
-    S.settings.root = cleanPart($('#setRoot').value) || '문학 사진대지 보드판';
-    saveState(); LS.set('folders', {}); toast('설정을 저장했습니다');
-  };
-  $('#btnSetLogout').onclick = () => {
-    if (Drive.token && window.google) google.accounts.oauth2.revoke(Drive.token, () => {});
-    Drive.token = null; LS.set('folders', {}); toast('드라이브 연결을 끊었습니다');
-  };
   $('#setBackup').onchange = (e) => { S.settings.backup = e.target.checked; saveState(); };
   $('#btnCleanUp').onclick = async () => {
     const done = (await DB.all()).filter((p) => p.uploaded);
@@ -1001,6 +906,40 @@ function bind() {
 }
 
 // ------------------------------------------------------------ 시작
+// 카카오톡·네이버 등 앱 안 브라우저는 파일 저장이 깨지므로 휴대폰 기본 브라우저로 연다
+function escapeInApp() {
+  const ua = navigator.userAgent;
+  const inApp = /KAKAOTALK|NAVER\(inapp|Instagram|FBAN|FBAV|Line\/|DaumApps|everytimeApp|SamsungBrowser\/.*CrossApp/i.test(ua);
+  if (!inApp) return false;
+  const url = location.href;
+  if (/KAKAOTALK/i.test(ua)) { location.href = 'kakaotalk://web/openExternal?url=' + encodeURIComponent(url); }
+  const isAndroid = /Android/i.test(ua);
+  const chrome = isAndroid ? `intent://${url.replace(/^https?:\/\//, '')}#Intent;scheme=https;package=com.android.chrome;end` : url;
+  setTimeout(() => {
+    modal('기본 브라우저로 열어 주세요',
+      `<p>지금은 <b>카카오톡 등 다른 앱 안의 브라우저</b>로 열려 있어서 사진 저장이 제대로 되지 않습니다.</p>
+       <p>${isAndroid ? '아래 버튼으로 <b>크롬</b>에서 열고, 크롬 메뉴(⋮) → <b>앱 설치(홈 화면에 추가)</b>를 해 주세요.'
+         : '오른쪽 아래(또는 위) 메뉴에서 <b>사파리로 열기</b>를 누른 뒤, 공유 → <b>홈 화면에 추가</b>를 해 주세요.'}</p>`,
+      [{ label: '그냥 쓰기', value: 0 }, ...(isAndroid ? [{ label: '크롬으로 열기', value: 1, primary: true, onClick: () => { location.href = chrome; return 'keep'; } }] : [])]);
+  }, 1300);
+  return true;
+}
+
+// 자동 업데이트 뒤 처음 켜졌을 때만 바뀐 점 알림 (누를 것 없이 잠깐 보였다 사라짐)
+function notifyUpdate() {
+  const last = LS.get('lastVersion', null);
+  LS.set('lastVersion', APP.version);
+  if (!last || last === APP.version) return;
+  const vs = Object.keys(CHANGES).filter((v) => cmpVer(v, last) > 0 && cmpVer(v, APP.version) <= 0).sort(cmpVer).reverse();
+  const what = vs.map((v) => CHANGES[v]).slice(0, 2).join(' · ');
+  setTimeout(() => toast(`✓ ${APP.version} 버전으로 업데이트됐어요${what ? ' · ' + what : ''}`, 4500), 1500);
+}
+function cmpVer(a, b) {
+  const x = a.split('.').map(Number), y = b.split('.').map(Number);
+  for (let i = 0; i < 3; i++) { if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) - (y[i] || 0); }
+  return 0;
+}
+
 function start() {
   T.load();
   if (!T.byName(S.tpl)) S.tpl = T.list[0].name;
@@ -1012,6 +951,7 @@ function start() {
     $('#splash').classList.add('out');
     setTimeout(() => $('#splash').remove(), 400);
   }, 1100);
+  if (!escapeInApp()) notifyUpdate();
   if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
 }
 window.__board = { drawBoard, buildNames, normTemplate, defaultTemplates, resolveFields, T, S, DB, finalFile };

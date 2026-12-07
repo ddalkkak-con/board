@@ -124,8 +124,8 @@
         <label class="switch"><input type="checkbox" id="edBurn"><span>찍을 때 보드판 보이기 (끄면 기본이 숨기기)</span></label>
       </div>
       <div class="card">
-        <h2>드라이브 폴더 · 파일 이름</h2>
-        <p class="hint">칸마다 폴더 / 파일 이름 / 안 씀을 고르고 ↑↓로 순서를 정하세요.</p>
+        <h2>추천 폴더 · 파일 이름</h2>
+        <p class="hint">칸마다 폴더 / 파일 이름 / 안 씀을 고르고 ↑↓로 순서를 정하세요. 폴더는 드라이브에 저장할 때 고를 폴더 이름(추천)으로 보여 줍니다.</p>
         <div id="edNaming"></div>
         <div class="name-preview" id="edNamePreview"></div>
       </div>
@@ -209,8 +209,7 @@
           <button data-v="orig">원본</button><button data-v="2000">보통 (2000px)</button><button data-v="1280">작게 (1280px)</button>
         </div>
         <p class="hint" id="upQualityHint"></p>
-        <button class="btn primary block" id="btnDrive">구글 드라이브에 올리기</button>
-        <button class="btn block" id="btnShare">공유로 보내기 (드라이브 앱 등)</button>
+        <button class="btn primary block" id="btnShare">공유로 보내기 (구글 드라이브 앱 등)</button>
         <div class="progress" id="upProg" hidden><i></i><span></span></div>
         <p class="hint" id="upDriveHint"></p>
       </div>
@@ -218,17 +217,6 @@
 
     <!-- 설정 -->
     <section id="s-settings" class="screen" hidden>
-      <div class="card">
-        <h2>구글 드라이브 연결</h2>
-        <p class="hint">드라이브에 바로 올리려면 구글 클라우드에서 만든 'OAuth 클라이언트 ID'가 필요합니다. 문서 '보드판앱_설치방법'을 따라 만든 뒤 붙여넣으세요.</p>
-        <input class="inp" id="setClientId" placeholder="123456-abc.apps.googleusercontent.com">
-        <div class="grid2">
-          <button class="btn" id="btnSetSave">저장</button>
-          <button class="btn" id="btnSetLogout">드라이브 로그아웃</button>
-        </div>
-        <label class="lbl">드라이브 맨 위 폴더 이름</label>
-        <input class="inp" id="setRoot">
-      </div>
       <div class="card">
         <h2>저장</h2>
         <label class="switch"><input type="checkbox" id="setBackup"><span>찍을 때마다 갤러리에도 백업</span></label>
