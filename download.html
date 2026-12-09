@@ -95,7 +95,7 @@ section h2{font-size:clamp(24px,3.4vw,32px);letter-spacing:-.7px;margin:0 0 8px;
 .step .shot{background:linear-gradient(180deg,#EEF3FD,#F7F9FC);height:300px;display:flex;align-items:flex-start;justify-content:center;
   padding:20px 20px 0;overflow:hidden}
 .step .shot img{border-radius:14px 14px 0 0;box-shadow:var(--shadow);width:auto;max-width:78%}
-.step .shot.pc{align-items:center;padding:16px}
+.step .shot.pc{align-items:center;padding:14px;cursor:zoom-in}
 .step .shot.pc img{border-radius:8px;max-width:100%;max-height:100%}
 .step .txt{padding:18px 20px 20px}
 .step .num{display:inline-grid;place-items:center;width:30px;height:30px;border-radius:10px;background:var(--blue);color:#fff;
@@ -104,16 +104,23 @@ section h2{font-size:clamp(24px,3.4vw,32px);letter-spacing:-.7px;margin:0 0 8px;
 .step p{margin:0;color:var(--sub);font-size:15px}
 .step .tip{margin-top:8px;font-size:13px;color:var(--orange);background:var(--orange-l);border-radius:8px;padding:6px 10px}
 
+/* PC 화면 크게 */
+.pcshow{display:block;margin-top:18px;padding:14px;text-decoration:none;color:var(--sub);font-size:14px;text-align:center;cursor:zoom-in}
+.pcshow img{border-radius:10px;border:1px solid var(--line);margin-bottom:10px;width:100%}
 /* 기능 카드 */
 .features{display:grid;grid-template-columns:repeat(2,1fr);gap:18px}
 @media (max-width:760px){.features{grid-template-columns:1fr}}
 .feat{padding:0;overflow:hidden}
 .feat .pic{background:#F7F9FC;border-bottom:1px solid var(--line);height:240px;display:flex;align-items:center;justify-content:center;
   padding:16px;gap:10px;overflow:hidden}
-.feat .pic img{max-height:100%;width:auto;border-radius:6px;box-shadow:0 4px 14px rgba(31,38,51,.12)}
+.feat .pic img{max-height:100%;width:auto;height:auto;min-width:0;flex:0 1 auto;max-width:46%;object-fit:contain;
+  border-radius:6px;box-shadow:0 4px 14px rgba(31,38,51,.12)}
+.feat .pic img:only-child{max-width:100%}
+.feat .pic img + img{max-width:62%}
+@media (max-width:560px){.feat .pic{height:200px;padding:12px;gap:8px}}
 .feat .pic.top{align-items:flex-start}
-.feat .pic .ba{display:flex;flex-direction:column;align-items:center;gap:6px;width:46%}
-.feat .pic .ba img{width:100%;height:auto}
+.feat .pic .ba{display:flex;flex-direction:column;align-items:center;gap:6px;width:44%;min-width:0}
+.feat .pic .ba img{width:100%;max-width:100%;height:auto}
 .feat .pic .ba span{font-size:12px;font-weight:700;color:var(--sub)}
 .feat .pic .to{font-weight:800;color:var(--blue);font-size:20px}
 .feat .txt{padding:16px 20px 20px}
@@ -253,13 +260,17 @@ footer .sns{justify-content:center;margin-bottom:14px}
           </div>
         </div>
         <div class="card step">
-          <div class="shot pc"><img src="dl_pc_main.jpg" alt="딸깍 사진대지 PC 프로그램 화면" onerror="this.src='dl_pdf_inspect.jpg'"></div>
+          <a class="shot pc" href="dl_pc_full.jpg" target="_blank" title="크게 보기"><img src="dl_pc_main.jpg" alt="딸깍 사진대지 PC 프로그램 화면"></a>
           <div class="txt">
             <h3><span class="num">3</span>PC에서 딸깍</h3>
             <p>딸깍 사진대지에서 ① 사진 폴더 ② 양식을 고르고 ③ <b>[딸깍! 사진대지 만들기]</b>. PDF·엑셀이 바로 나와요.</p>
           </div>
         </div>
       </div>
+      <a class="card pcshow" href="dl_pc_full.jpg" target="_blank" title="크게 보기">
+        <img src="dl_pc_full.jpg" alt="딸깍 사진대지 PC 프로그램 전체 화면">
+        <span>실제 PC 프로그램 화면 — 왼쪽에서 사진·양식을 고르면 오른쪽에 사진대지가 바로 미리 보여요. 보드판 내용(공종·위치·검측번호)도 자동으로 채워져요.</span>
+      </a>
     </div>
   </section>
 
