@@ -208,3 +208,10 @@ details[open] summary{margin-bottom:10px}
 .tt-row b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .feedback{margin-top:4px;color:var(--sub);font-weight:600}
 .up-item .st.nb{color:#B45309}
+
+/* 카톡 주의 창 */
+.warn-list { margin: 6px 0 10px; padding-left: 20px; line-height: 1.6; }
+.warn-list li { margin-bottom: 4px; }
+#btnShareOther { margin-top: 8px; }
+.chk { display: flex; align-items: center; gap: 8px; margin-top: 10px; font-size: 14px; color: var(--sub, #5B6577); }
+.chk input { width: 18px; height: 18px; }

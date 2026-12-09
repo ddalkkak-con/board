@@ -1,5 +1,5 @@
 /* 오프라인에서도 앱 화면이 열리게 저장해 둔다 (사진은 앱 저장소에 따로 보관) */
-const CACHE = 'ddalkkak-board-v1.0.0';
+const CACHE = 'ddalkkak-board-v1.0.1';
 const FILES = ['./', 'index.html', 'style.css', 'app.js', 'exif.js', 'manifest.webmanifest', 'icon-180.png', 'icon-192.png', 'icon-512.png'];
 self.addEventListener('install', (e) => { e.waitUntil(caches.open(CACHE).then((c) => c.addAll(FILES)).then(() => self.skipWaiting())); });
 self.addEventListener('activate', (e) => {

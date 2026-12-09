@@ -3,12 +3,13 @@
    보드판 정보는 사진 파일 안(EXIF)과 파일 이름에 함께 남아 PC '딸깍 사진대지'가 읽는다. */
 {
 'use strict';
-const APP = { name: '딸깍 보드판', version: '1.0.0', kind: 'sajin-board-template' };
+const APP = { name: '딸깍 보드판', version: '1.0.1', kind: 'sajin-board-template' };
 // 업데이트하면 버전과 바뀐 점을 여기에 한 줄 추가 → 새 버전으로 처음 켤 때 메인 화면에 잠깐 알려 줌
 // 테스트 기간: 무료. 의견·문제 신고용 구글 폼 주소 (폼을 만든 뒤 여기에 넣기)
 const TEST_BUILD = true;
 const FEEDBACK_URL = 'https://docs.google.com/forms/d/e/1FAIpQLSf4TAmCipqUuLfaErlI9rAtLzObjbMvVl4x7i7eNgrdFp2TZg/viewform';
 const CHANGES = {
+  '1.0.1': '업로드 화면에 [카톡 등 다른 앱으로 보내기]가 생겼어요 (보내기 전 주의사항 안내)',
   '1.0.0': '딸깍 보드판으로 새롭게 시작해요',
 };
 const $ = (s) => document.querySelector(s);
@@ -940,6 +941,23 @@ async function shareUpload() {
   } catch (e) { if (e.name !== 'AbortError') modal('공유 실패', `<p>${esc(e.message || e)}</p>`); } finally { prog.hidden = true; renderUpload(); }
 }
 
+// 카톡 등 다른 앱: 파일 이름이 바뀌고(일반 화질이면) 보드판 정보가 지워질 수 있어 먼저 알려준다
+async function shareOther() {
+  if (!selectedPhotos().length) return toast('올릴 사진을 고르세요');
+  if (LS.get('skipKakaoWarn', false)) return shareUpload();
+  const ok = await modal('카톡으로 보내기 전에 확인해 주세요', `
+    <p>⚠️ 카카오톡으로 보내면</p>
+    <ul class="warn-list">
+      <li>파일 이름이 <b>'KakaoTalk_날짜'</b>로 바뀌어요</li>
+      <li><b>'일반 화질'</b>로 보내면 사진 안의 보드판 정보가 지워질 수 있어요<br>→ PC 프로그램에서 칸 자동 입력이 안 돼요</li>
+    </ul>
+    <p>카톡으로 보낼 때는 사진 보내기 화면에서 <b>'원본'</b> 화질을 골라 주세요.<br>가능하면 <b>구글 드라이브로 보내기</b>를 추천해요.</p>
+    <label class="chk"><input type="checkbox" id="kakaoSkip"> 다시 보지 않기</label>`,
+    [{ label: '취소', value: false }, { label: '그래도 보내기', value: true, primary: true,
+       onClick: () => { if ($('#kakaoSkip')?.checked) LS.set('skipKakaoWarn', true); } }]);
+  if (ok) shareUpload();
+}
+
 // ------------------------------------------------------------ 설정
 function renderSettings() {
   $$('#setBackupMode button').forEach((b) => b.classList.toggle('on', b.dataset.v === backupMode()));
@@ -1003,6 +1021,7 @@ function bind() {
   };
   $('#upQuality').onclick = (e) => { const v = e.target.dataset.v; if (v) { S.settings.quality = v; saveState(); renderUpload(); } };
   $('#btnShare').onclick = shareUpload;
+  $('#btnShareOther').onclick = shareOther;
   $('#btnUpDelete').onclick = deleteSelected;
   $('#setBackupMode').onclick = (e) => { const v = e.target.dataset.v; if (v) { S.settings.backupMode = v; saveState(); renderSettings(); } };
   $('#btnBackup').onclick = backupBatch;
